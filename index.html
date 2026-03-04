@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>HFG Generator – Fixed (v13.7)</title>
+<style>
+  :root{
+  --pad:18px;
+  --radius:18px;
+  --accent:#22c55e;
+  --accent-2:#38bdf8;
+  --accent-3:#a78bfa;
+  --bg-0:#030712;
+  --bg-1:#050b1d;
+  --bg-2:#07162e;
+  --card: rgba(10, 18, 40, 0.72);
+  --card-solid:#0a1228;
+  --text:#e6f2ff;
+  --muted:#9db2c9;
+  --border: rgba(74, 104, 142, 0.35);
+  --border-2: rgba(74, 104, 142, 0.50);
+  --shadow:0 16px 40px rgba(0,0,0,0.45);
+  --shadow-soft:0 8px 22px rgba(0,0,0,0.35);
+  --ring: 0 0 0 4px rgba(34,197,94,0.22);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --space-bg-url: none;
+}
+
+.logo-wrap { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; }
+.logo {
+  display: block;
+  width: 80%;
+  max-width: 900px;
+  height: auto;
+  object-fit: contain;
+  border: none;
+  filter: drop-shadow(0 6px 22px rgba(0,0,0,0.55));
+  transition: transform .25s ease;
+}
+.logo:hover { transform: scale(1.02); }
+
+body{
+  font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;
+  margin:18px;
+  color:var(--text);
+  line-height:1.45;
+  background:
+    var(--space-bg-url),
+    radial-gradient(900px 450px at 12% 10%, rgba(56,189,248,0.10), transparent 60%),
+    radial-gradient(700px 420px at 90% 5%, rgba(167,139,250,0.10), transparent 55%),
+    linear-gradient(180deg, var(--bg-0), var(--bg-2));
+  background-attachment: fixed;
+  position: relative;
+  overflow-x: hidden;
+}
+
+body::before{
+  content:""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255,255,255,0.85) 1px, transparent 1.3px),
+    radial-gradient(circle at 2px 2px, rgba(255,255,255,0.55) 1px, transparent 1.6px),
+    radial-gradient(circle at 1px 1px, rgba(56,189,248,0.35) 1px, transparent 2px),
+    radial-gradient(circle at 1px 1px, rgba(167,139,250,0.28) 1px, transparent 2px);
+  background-size: 140px 140px, 220px 220px, 320px 320px, 420px 420px;
+  opacity: 0.9;
+}
+
+.page{ position: relative; z-index: 1; max-width: 980px; margin: 0 auto; }
+
+.topbar{
+  position: sticky; top: 12px; z-index: 5;
+  background: rgba(2, 6, 23, 0.88);
+  backdrop-filter: blur(10px);
+  border-radius: calc(var(--radius) + 6px);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-soft);
+  display:flex; align-items:center; justify-content:center;
+}
+
+fieldset{
+  background: var(--card);
+  border:1px solid var(--border);
+  border-radius: calc(var(--radius) + 8px);
+  padding: calc(var(--pad) + 2px);
+  margin: 14px 0;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+
+legend{ font-weight: 750; color: var(--accent); padding: 0 10px; font-family: var(--mono); }
+label{ display:block; margin:10px 0 6px; color: var(--text); }
+
+input[type="text"], textarea, select{
+  width: min(760px, 100%); padding: 11px 12px;
+  border:1px solid rgba(74, 104, 142, 0.55); border-radius: 14px;
+  background: rgba(10,18,40,0.88); color: var(--text);
+}
+
+.mloControls{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:6px 0 14px; }
+.divider{ height:1px; background: linear-gradient(90deg, transparent, rgba(74, 104, 142, 0.55), transparent); margin: 18px 0; }
+.grid{ display:grid; grid-template-columns: 1fr; gap: 12px; margin-top: 10px; }
+.qwrap{ padding: 12px; border: 1px dashed rgba(74, 104, 142, 0.45); border-radius: 16px; background: rgba(10,18,40,0.55); }
+.qwrap .sub{ margin: 0 0 6px; font-weight: 650; color: rgba(230,242,255,0.92); }
+.qrow{ display:grid; grid-template-columns: 1fr minmax(220px, 320px); gap: 12px; align-items:end; }
+
+button{
+  padding: .62rem 1.15rem; border-radius: 999px; border: 1px solid rgba(56,189,248,0.65);
+  background: linear-gradient(180deg, #16a34a, #0ea5e9); color: #fff;
+  cursor:pointer; font-weight: 700; transition: transform .16s ease;
+}
+button:hover{ transform: translateY(-1px); filter: saturate(1.1); }
+
+.status{ margin-top: 12px; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--border); background: rgba(10,18,40,0.70); }
+#out { width: 100%; min-height: 200px; font-family: var(--mono); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div class="logo-wrap">
+      <img src="HFG Logo 1 and Trademark.png" alt="Henderson Feedback Generator Logo" class="logo">
+    </div>
+  </div>
+
+  <fieldset>
+    <legend>Inputs</legend>
+    <label for="assessmentName"><strong>Module / Assessment Name</strong></label>
+    <input type="text" id="assessmentName" placeholder="e.g. EF3019 Academic Poster Assessment">
+
+    <div class="mloControls">
+      <label for="mloCount"><strong>Number of MLOs</strong></label>
+      <select id="mloCount">
+        <option value="1" selected>1</option><option value="2">2</option><option value="3">3</option>
+        <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+      </select>
+    </div>
+    <div id="mloGrid" class="grid"></div>
+    <div class="divider"></div>
+
+    <div id="mid3Builder">
+      <div class="comment-head"><label><strong>MLO mid-level (Scale 3) improvement comments</strong></label></div>
+      <div id="mid3Grid" class="grid"></div>
+    </div>
+    <div class="divider"></div>
+    
+    <div class="mloControls">
+      <label for="questionCount"><strong>Number of Questions</strong></label>
+      <select id="questionCount">
+        <option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+        <option value="10">10</option><option value="15">15</option><option value="20">20</option>
+      </select>
+    </div>
+    <div id="qGrid" class="grid"></div>
+
+    <div class="divider"></div>
+    <div id="commentBank">
+      <label><strong>Editing comments for</strong>
+        <select id="commentQuestionSelect" style="margin-left:8px;"></select>
+      </label>
+      <div class="grid" style="margin-top:10px;">
+        <label>Scale 5 (Excellent)</label><textarea id="c5" class="commentbox"></textarea>
+        <label>Scale 4 (Good)</label><textarea id="c4" class="commentbox"></textarea>
+        <label>Scale 3 (Adequate)</label><textarea id="c3" class="commentbox"></textarea>
+        <label>Scale 2 (Weak)</label><textarea id="c2" class="commentbox"></textarea>
+        <label>Scale 1 (Very limited)</label><textarea id="c1" class="commentbox"></textarea>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <label><strong>Support services options</strong></label>
+    <select id="supportCount">
+      <option value="5">5</option><option value="10">10</option><option value="15">15</option>
+    </select>
+    <div id="supportGrid" class="grid"></div>
+
+    <div class="buttons" style="margin-top:20px; display:flex; gap:10px;">
+      <button id="generate">Generate HTML</button>
+      <button id="copy">Copy HTML</button>
+      <button id="download">Download HTML</button>
+    </div>
+    <div id="status" class="status">Ready.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Generated HTML</legend>
+    <textarea id="out" readonly></textarea>
+  </fieldset>
+</div>
+
+<textarea id="tplStore" style="display:none;">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root { --pad: 24px; --radius: 24px; --green: #00b36b; --green-dark: #007347; }
+  body{ font-family:system-ui,Arial; margin:24px; background:#e6f9ee; color:#12302a; }
+  fieldset{ margin:16px 0; padding:var(--pad); border-radius:var(--radius); border:1px solid #cfe6d9; background:#fff; }
+  .row{ margin:10px 0; }
+  input[type="range"]{ width:260px; accent-color:var(--green); }
+  #output{ white-space:pre-wrap; border:1px solid #cfe6d9; padding:var(--pad); border-radius:var(--radius); background:#f8fbf9; }
+  button{ padding:.6rem 1.1rem; border-radius:999px; border:1px solid var(--green-dark); background:var(--green); color:#fff; cursor:pointer; }
+</style>
+<script>
+// DATA_PLACEHOLDER
+function renderTemplate(tpl, ctx){
+  tpl = tpl.replace(/{{#list\s+([\w.]+)\s+(bullets|numbers)}}([\s\S]*?){{\/list}}/g, (_, path, style, inner)=>{
+    const arr = path.split('.').reduce((o,k)=>o?.[k], ctx);
+    if (!Array.isArray(arr) || arr.length === 0) return "";
+    return arr.map((v,i)=> (style === "numbers" ? `${i+1}. ` : "- ") + inner.replace(/{{\s*item\s*}}/g, v).trim()).join("\n");
+  });
+  tpl = tpl.replace(/{{\s*([\w.]+)\s*\|\s*(newline)\s*}}/g, (_, path)=>{
+    const arr = path.split('.').reduce((o,k)=>o?.[k], ctx);
+    return Array.isArray(arr) ? arr.join("<br>") : "";
+  });
+  tpl = tpl.replace(/{{\s*([\w.]+)\s*}}/g, (_, path)=>{
+    const val = path.split('.').reduce((o,k)=>o?.[k], ctx);
+    return val || "";
+  });
+  return tpl;
+}
+function buildContext(answers, meta){
+  const strengths = []; const improvements = []; const seenMlos = new Set(); const mid3Added = new Set();
+  QUESTIONS.forEach(q => {
+    const val = answers[q.id];
+    q.rules.forEach(r => {
+      if (r.when(val)){
+        const txt = r.texts[Math.floor(Math.random() * r.texts.length)];
+        if (txt) {
+          const s = txt + (q.mlo !== "NONE" ? ` (${q.mlo})` : "");
+          if(r.bucket === "strengths") strengths.push(s);
+          else improvements.push(s);
+          if(q.mlo !== "NONE") seenMlos.add(q.mlo);
+          // If performance is adequate (3), also add an MLO-level feedforward tip once per MLO.
+          if (val === 3 && q.mlo !== "NONE" && typeof MID3_MLO !== "undefined" && MID3_MLO[q.mlo] && !mid3Added.has(q.mlo)) {
+            improvements.push(MID3_MLO[q.mlo]);
+            mid3Added.add(q.mlo);
+          }
+        }
+      }
+    });
+  });
+  return { marker: meta.marker, services: meta.services, strengths: [...new Set(strengths)], improvements: [...new Set(improvements)], mlos: MLO_LINES };
+}
+document.addEventListener("DOMContentLoaded", ()=>{
+  const qContainer = document.getElementById("questions");
+  QUESTIONS.forEach(q => {
+    const div = document.createElement("div"); div.className = "row";
+    div.innerHTML = `<label><strong>${q.label}</strong></label><input type="range" id="${q.id}" min="1" max="5" value="3"> <span id="${q.id}_v">3</span>`;
+    qContainer.appendChild(div);
+    div.querySelector("input").oninput = (e) => document.getElementById(q.id+"_v").textContent = e.target.value;
+  });
+  document.getElementById("btnGen").onclick = () => {
+    const answers = {}; QUESTIONS.forEach(q => answers[q.id] = Number(document.getElementById(q.id).value));
+    const services = SUPPORT_ITEMS.filter((_,i) => document.getElementById("s"+i).checked).map(s => s.text);
+    const ctx = buildContext(answers, { marker: document.getElementById("marker").value, services });
+    const tpl = `<h3>At the end of this assessment, you should have achieved:</h3><p>{{mlos | newline}}</p><h3>What you have done well:</h3><p>{{strengths | newline}}</p><h3>What you could improve:</h3><p>{{improvements | newline}}</p><h3>Support:</h3><p>{{#list services bullets}}{{item}}{{/list}}</p><p>Marker: {{marker}}</p>`;
+    document.getElementById("output").innerHTML = renderTemplate(tpl, ctx);
+  };
+});
+</script>
+</head>
+<body>
+  <h1 id="title">Feedback</h1>
+  <div class="row"><label>Marker <input id="marker"></label></div>
+  <fieldset><legend>Assessment</legend><div id="questions"></div></fieldset>
+  <fieldset><legend>Support</legend><div id="support">
+    <script>SUPPORT_ITEMS.forEach((s,i) => document.write(`<label><input type="checkbox" id="s${i}"> ${s.label}</label><br>`));</script>
+  </div></fieldset>
+  <button id="btnGen">Generate Feedback</button>
+  <div id="output" style="margin-top:20px;"></div>
+</body>
+</html>
+</textarea>
+
+<script>
+  const COMMENTS = {};
+
+  function setStatus(msg, isErr=false){
+    const el = document.getElementById("status");
+    el.textContent = msg; el.className = "status" + (isErr ? " err" : "");
+  }
+
+  function getMloIds(){
+    const mCount = Number(document.getElementById("mloCount").value);
+    const ids = [];
+    for(let i=1; i<=mCount; i++){
+      ids.push((document.getElementById("mloId"+i)?.value || "").trim() || `MLO${i}`);
+    }
+    return ids;
+  }
+
+  function refreshMloOptions(){
+    const ids = getMloIds();
+    const qGrid = document.getElementById("qGrid");
+    const selects = qGrid.querySelectorAll('select');
+    selects.forEach(sel => {
+        const prev = sel.value;
+        sel.innerHTML = `<option value="NONE">Not mapped</option>` + ids.map(id => `<option value="${id}">${id}</option>`).join("");
+        sel.value = (prev === "NONE" || ids.includes(prev)) ? prev : "NONE";
+    });
+  }
+
+  function buildInputs() {
+    const mCount = Number(document.getElementById("mloCount").value);
+    const mGrid = document.getElementById("mloGrid");
+    const midGrid = document.getElementById("mid3Grid");
+    const qGrid = document.getElementById("qGrid");
+
+    // Fix MLO Grid
+    let currentMloCount = mGrid.children.length;
+    if (mCount > currentMloCount) {
+        for (let i = currentMloCount + 1; i <= mCount; i++) {
+            const mDiv = document.createElement('div'); mDiv.className = 'qwrap';
+            mDiv.innerHTML = `<label class="sub">MLO ${i} label</label><input type="text" id="mloId${i}" value="MLO${i}">
+                              <label class="sub" style="margin-top:8px;">MLO ${i} text</label><input type="text" id="mloText${i}">`;
+            mGrid.appendChild(mDiv);
+            
+            const midDiv = document.createElement('div'); midDiv.className = 'qwrap';
+            midDiv.innerHTML = `<label class="sub">MLO ${i} Scale 3 Improvement</label><input type="text" id="mid3_mlo${i}" placeholder="To strengthen your work further...">`;
+            midGrid.appendChild(midDiv);
+            
+            // Re-bind input events
+            const input = document.getElementById('mloId' + i);
+            input.addEventListener('input', refreshMloOptions);
+        }
+    } else if (mCount < currentMloCount) {
+        for (let i = currentMloCount; i > mCount; i--) {
+            mGrid.lastElementChild.remove();
+            midGrid.lastElementChild.remove();
+        }
+    }
+
+    // Fix Questions Grid
+    const targetQCount = parseInt(document.getElementById("questionCount").value);
+    let currentQCount = qGrid.children.length;
+    if (targetQCount > currentQCount) {
+        for (let i = currentQCount + 1; i <= targetQCount; i++) {
+            const div = document.createElement('div'); div.className = 'qwrap';
+            div.innerHTML = `<div class="qrow"><div><label class="sub">Question ${i} label</label><input type="text" id="q${i}"></div>
+                             <div><label class="sub">Linked MLO</label><select id="q${i}_mlo"><option value="NONE">Not mapped</option></select></div></div>`;
+            qGrid.appendChild(div);
+        }
+    } else if (targetQCount < currentQCount) {
+        for (let i = currentQCount; i > targetQCount; i--) {
+            qGrid.lastElementChild.remove();
+        }
+    }
+    
+    refreshMloOptions();
+    renderCommentSelect();
+  }
+
+  function renderCommentSelect() {
+    const sel = document.getElementById("commentQuestionSelect");
+    const qCount = parseInt(document.getElementById("questionCount").value);
+    const prev = sel.value;
+    sel.innerHTML = "";
+    for (let i = 1; i <= qCount; i++) {
+      const opt = document.createElement('option'); opt.value = `q${i}`; opt.textContent = `Question ${i}`;
+      sel.appendChild(opt);
+    }
+    sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : "q1";
+    loadComments(sel.value);
+  }
+
+  function loadComments(qid){
+    ["c5","c4","c3","c2","c1"].forEach(c => {
+      const area = document.getElementById(c);
+      area.value = (COMMENTS[qid]?.[c.slice(1)] || []).join("\n");
+      area.oninput = () => {
+        if(!COMMENTS[qid]) COMMENTS[qid] = {};
+        COMMENTS[qid][c.slice(1)] = area.value.split("\n").filter(l => l.trim() !== "");
+      };
+    });
+  }
+
+  function buildSupport() {
+    const sGrid = document.getElementById("supportGrid");
+    const sCount = Number(document.getElementById("supportCount").value);
+    let currentRows = sGrid.children.length;
+    if (sCount > currentRows) {
+      for (let i = currentRows + 1; i <= sCount; i++) {
+        const div = document.createElement('div'); div.className = 'qrow';
+        div.innerHTML = `<input type="text" id="sl${i}" placeholder="Label"> <input type="text" id="st${i}" placeholder="Output Text">`;
+        sGrid.appendChild(div);
+      }
+    } else if (sCount < currentRows) {
+      for (let i = currentRows; i > sCount; i--) { sGrid.lastElementChild.remove(); }
+    }
+  }
+
+  document.getElementById("generate").onclick = () => {
+    let tpl = document.getElementById("tplStore").value;
+    const mloLines = [];
+    for(let i=1; i<=Number(document.getElementById("mloCount").value); i++){
+      mloLines.push(`<strong>${document.getElementById("mloId"+i).value}:</strong> ${document.getElementById("mloText"+i).value}`);
+    }
+
+    // Capture MLO-level Scale 3 (adequate) feedforward tips
+    const mid3Map = {};
+    for(let i=1; i<=Number(document.getElementById("mloCount").value); i++){
+      const mloId = (document.getElementById("mloId"+i).value || "").trim() || `MLO${i}`;
+      const tip = (document.getElementById("mid3_mlo"+i)?.value || "").trim();
+      if(tip) mid3Map[mloId] = tip;
+    }
+    const questions = [];
+    const qCount = parseInt(document.getElementById("questionCount").value);
+    for(let i=1; i<=qCount; i++){
+      const label = document.getElementById("q"+i).value;
+      if(!label.trim()) continue;
+      const qId = "q"+i;
+      const bank = COMMENTS[qId] || {};
+      const rules = [5,4,3,2,1].map(v => ({
+        when: `v=>v===${v}`,
+        bucket: v >= 3 ? "strengths" : "improvements",
+        texts: bank[v] || [`Placeholder ${v}`]
+      }));
+      questions.push({ id: qId, label, mlo: document.getElementById("q"+i+"_mlo").value, rules });
+    }
+    const supports = [];
+    for(let i=1; i<=Number(document.getElementById("supportCount").value); i++){
+      const l = document.getElementById("sl"+i).value;
+      if(l) supports.push({ label: l, text: document.getElementById("st"+i).value });
+    }
+
+    const dataInject = `const MLO_LINES = ${JSON.stringify(mloLines)}; const MID3_MLO = ${JSON.stringify(mid3Map)}; const SUPPORT_ITEMS = ${JSON.stringify(supports)}; const QUESTIONS = [${questions.map(q => `{id:"${q.id}",label:"${q.label}",mlo:"${q.mlo}",rules:[${q.rules.map(r=>`{when:${r.when},bucket:"${r.bucket}",texts:${JSON.stringify(r.texts)}}`).join(",")}]}`).join(",")}];`;
+    let finalHTML = tpl.replace("// DATA_PLACEHOLDER", dataInject);
+    const assName = document.getElementById("assessmentName").value || "Feedback Generator";
+    finalHTML = finalHTML.replace(/<h1>[\s\S]*?<\/h1>/i, `<h1>${assName}</h1>`).replace(/<title>[\s\S]*?<\/title>/i, `<title>${assName}</title>`);
+    document.getElementById("out").value = finalHTML;
+    setStatus("Generated successfully!");
+  };
+
+  document.getElementById("copy").onclick = () => {
+    const out = document.getElementById("out");
+    out.select();
+    document.execCommand("copy");
+    setStatus("Copied to clipboard.");
+  };
+
+  document.getElementById("download").onclick = () => {
+    const content = document.getElementById("out").value;
+    if (!content.trim()) { setStatus("Generate HTML first!", true); return; }
+    const name = document.getElementById("assessmentName").value || "generator";
+    const filename = name.replace(/[^a-z0-9]/gi, '_').toLowerCase() + ".html";
+    const blob = new Blob([content], {type: 'text/html'});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setStatus("Downloaded: " + filename);
+  };
+
+  document.getElementById("mloCount").onchange = buildInputs;
+  document.getElementById("questionCount").onchange = buildInputs;
+  document.getElementById("supportCount").onchange = buildSupport;
+  document.getElementById("commentQuestionSelect").onchange = (e) => loadComments(e.target.value);
+
+  window.onload = () => { buildInputs(); buildSupport(); };
+</script>
+</body>
+</html>
